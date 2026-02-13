@@ -1,3 +1,5 @@
+const API = (window.APP_CONFIG && window.APP_CONFIG.API_BASE) ? window.APP_CONFIG.API_BASE : '/api';
+
 const form = document.getElementById('jobForm');
 const statusEl = document.getElementById('status');
 
@@ -12,7 +14,6 @@ form.addEventListener('submit', async (e) => {
 
   const fd = new FormData(form);
 
-  // 1) створюємо обʼєкт
   const payload = new URLSearchParams();
   payload.set('class', fd.get('class'));
   payload.set('address', fd.get('address'));
@@ -20,7 +21,7 @@ form.addEventListener('submit', async (e) => {
   payload.set('phone', fd.get('phone') || '');
   payload.set('notes', fd.get('notes') || '');
 
-  const r = await fetch('/api/jobs_add.php', {
+  const r = await fetch(`${API}/jobs_add.php`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
     body: payload.toString()
@@ -34,7 +35,6 @@ form.addEventListener('submit', async (e) => {
 
   const jobId = j.job_id;
 
-  // 2) файли (якщо вибрані)
   const input = document.getElementById('files');
   if (input && input.files && input.files.length > 0) {
     for (const file of input.files) {
@@ -42,7 +42,7 @@ form.addEventListener('submit', async (e) => {
       up.append('job_id', jobId);
       up.append('file', file);
 
-      const upRes = await fetch('/api/upload_job.php', { method: 'POST', body: up });
+      const upRes = await fetch(`${API}/upload_job.php`, { method: 'POST', body: up });
       const upJson = await upRes.json().catch(() => null);
 
       if (!upRes.ok || !upJson || !upJson.ok) {

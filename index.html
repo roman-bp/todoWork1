@@ -1,40 +1,45 @@
-<!DOCTYPE html>
-<html lang="ru">
+<!doctype html>
+<html lang="uk">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>список служащих</title>
-    <link rel="stylesheet" href="styles.css">
-    <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My App</title>
-
-  <!-- Маніфест -->
-  <link rel="manifest" href="./manifest.json">
-
-  <!-- Тема та іконки -->
-  <meta name="theme-color" content="#007bff">
-  <link rel="icon" href="icons/icon-192x192.png">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>App</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="manifest" href="manifest.json">
 </head>
+
 <body>
-    <div class="container">
-        <header>
-            <a href="add_job.html" class="class-link">Додати обʼєкт</a>
+  <div class="page">
 
-           
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">◎</div>
+        <div class="brand-text">
+          <div class="brand-title" id="app-title">Картотека</div>
+          <div class="brand-sub">Швидкий доступ до обʼєктів і файлів</div>
+        </div>
+      </div>
 
-            <h1>Картотека</h1>
-        </header>
-        <div id="classes-container"></div>
+      <div class="topbar-actions">
+        <div class="search">
+         <input id="searchInput" type="text" placeholder="Пошук розділу..." />
+
+        </div>
+
+        <a class="cta" href="add_job.html">+ Додати</a>
+      </div>
     </div>
-    <script src="index.js">/script>
-     <script>
-    // Реєстрація Service Worker
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./service-worker.js')
-        .then(() => console.log('Service Worker зареєстрований'))
-        .catch((error) => console.log('Помилка при реєстрації Service Worker:', error));
-    }
-  </script>
+
+    <div class="section-title">
+      Розділи
+      <span id="countBadge" class="badge">0</span>
+    </div>
+
+    <div id="classes-container" class="container"></div>
+
+  </div>
+
+  <script src="config.js"></script>
+  <script src="index.js"></script>
 </body>
 </html>

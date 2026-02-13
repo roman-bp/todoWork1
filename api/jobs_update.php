@@ -8,14 +8,17 @@ function out($arr, $code = 200) {
   exit;
 }
 
-$host = "127.0.0.1";
-$user = "rudycc";
-$pass = "GHJnjrjk24";
-$db   = "rudycc_1";
+$CFG = require __DIR__ . "/config.php";
 
-$conn = new mysqli($host, $user, $pass, $db);
+$conn = new mysqli(
+  $CFG["db"]["host"],
+  $CFG["db"]["user"],
+  $CFG["db"]["pass"],
+  $CFG["db"]["name"]
+);
+
 if ($conn->connect_error) out(["ok"=>false,"error"=>"DB connect failed"], 500);
-$conn->set_charset("utf8mb4");
+$conn->set_charset($CFG["db"]["charset"] ?? "utf8mb4");
 
 $id           = intval($_POST["id"] ?? 0);
 $class        = trim($_POST["class"] ?? "");
@@ -36,7 +39,10 @@ if (!$st) out(["ok"=>false,"error"=>"prepare failed"], 500);
 
 $st->bind_param("sssssi", $class, $address, $contact_name, $phone, $notes, $id);
 
-if (!$st->execute()) out(["ok"=>false,"error"=>"update failed"], 500);
+if (!$st->execute()) {
+  $st->close();
+  out(["ok"=>false,"error"=>"update failed"], 500);
+}
 
 $st->close();
 out(["ok"=>true]);

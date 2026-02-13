@@ -2,18 +2,23 @@
 header("Content-Type: application/json; charset=utf-8");
 ini_set('display_errors', '0');
 
-$host = "127.0.0.1";
-$user = "rudycc";
-$pass = "GHJnjrjk24";
-$db   = "rudycc_1";
-
-$conn = new mysqli($host, $user, $pass, $db);
-if ($conn->connect_error) {
-  http_response_code(500);
-  echo json_encode(["error"=>"DB connect failed"], JSON_UNESCAPED_UNICODE);
+function out($arr, $code = 200) {
+  http_response_code($code);
+  echo json_encode($arr, JSON_UNESCAPED_UNICODE);
   exit;
 }
-$conn->set_charset("utf8mb4");
+
+$CFG = require __DIR__ . "/config.php";
+
+$host = $CFG["db"]["host"];
+$user = $CFG["db"]["user"];
+$pass = $CFG["db"]["pass"];
+$db   = $CFG["db"]["name"];
+
+$conn = new mysqli($host, $user, $pass, $db);
+if ($conn->connect_error) out(["ok"=>false, "error"=>"DB connect failed"], 500);
+
+$conn->set_charset($CFG["db"]["charset"] ?? "utf8mb4");
 
 $sql = "
 SELECT
@@ -28,31 +33,23 @@ ORDER BY j.id DESC
 ";
 
 $res = $conn->query($sql);
-if (!$res) {
-  http_response_code(500);
-  echo json_encode(["error"=>"Query failed"], JSON_UNESCAPED_UNICODE);
-  exit;
-}
+if (!$res) out(["ok"=>false, "error"=>"Query failed"], 500);
 
-$out = [];
+$outArr = [];
 
 while ($j = $res->fetch_assoc()) {
   $jid = intval($j["id"]);
 
   $docs = [];
   $dr = $conn->query("SELECT id, file_path FROM job_files WHERE job_id=".$jid." ORDER BY id DESC");
-
   if ($dr) {
     while ($d = $dr->fetch_assoc()) {
-      $docs[] = [
-        "id" => intval($d["id"]),
-        "path" => $d["file_path"]
-      ];
+      $docs[] = ["id" => intval($d["id"]), "path" => $d["file_path"]];
     }
   }
 
   $j["documents"] = $docs;
-  $out[] = $j;
+  $outArr[] = $j;
 }
 
-echo json_encode($out, JSON_UNESCAPED_UNICODE);
+echo json_encode($outArr, JSON_UNESCAPED_UNICODE);

@@ -8,14 +8,17 @@ function out($arr, $code = 200) {
   exit;
 }
 
-$host = "127.0.0.1";
-$user = "rudycc";
-$pass = "GHJnjrjk24";
-$db   = "rudycc_1";
+$CFG = require __DIR__ . "/config.php";
 
-$conn = new mysqli($host, $user, $pass, $db);
-if ($conn->connect_error) out(["ok"=>false,"error"=>"DB connect failed"],500);
-$conn->set_charset("utf8mb4");
+$conn = new mysqli(
+  $CFG["db"]["host"],
+  $CFG["db"]["user"],
+  $CFG["db"]["pass"],
+  $CFG["db"]["name"]
+);
+
+if ($conn->connect_error) out(["ok"=>false,"error"=>"DB connect failed"], 500);
+$conn->set_charset($CFG["db"]["charset"] ?? "utf8mb4");
 
 $class        = trim($_POST["class"] ?? "");
 $address      = trim($_POST["address"] ?? "");
@@ -24,22 +27,20 @@ $phone        = trim($_POST["phone"] ?? "");
 $notes        = trim($_POST["notes"] ?? "");
 
 if ($class === "" || $address === "") {
-  out(["ok"=>false,"error"=>"class/address required"],400);
+  out(["ok"=>false,"error"=>"class/address required"], 400);
 }
 
-$stmt = $conn->prepare("
-  INSERT INTO jobs (class, address, contact_name, phone, notes)
-  VALUES (?, ?, ?, ?, ?)
-");
-if (!$stmt) out(["ok"=>false,"error"=>"prepare failed"],500);
+$st = $conn->prepare("INSERT INTO jobs (class, address, contact_name, phone, notes) VALUES (?, ?, ?, ?, ?)");
+if (!$st) out(["ok"=>false,"error"=>"prepare failed"], 500);
 
-$stmt->bind_param("sssss", $class, $address, $contact_name, $phone, $notes);
+$st->bind_param("sssss", $class, $address, $contact_name, $phone, $notes);
 
-if (!$stmt->execute()) {
-  out(["ok"=>false,"error"=>"insert failed"],500);
+if (!$st->execute()) {
+  $st->close();
+  out(["ok"=>false,"error"=>"insert failed"], 500);
 }
 
-$id = $stmt->insert_id;
-$stmt->close();
+$job_id = $st->insert_id;
+$st->close();
 
-out(["ok"=>true,"job_id"=>$id]);
+out(["ok"=>true, "job_id"=>$job_id]);

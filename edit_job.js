@@ -1,3 +1,5 @@
+const API = (window.APP_CONFIG && window.APP_CONFIG.API_BASE) ? window.APP_CONFIG.API_BASE : '/api';
+
 const params = new URLSearchParams(location.search);
 const id = params.get('id');
 
@@ -7,7 +9,7 @@ function setStatus(t) { statusEl.textContent = t || ''; }
 async function loadJob() {
   if (!id) { setStatus('Немає id'); return; }
 
-  const r = await fetch(`/api/jobs_one.php?id=${encodeURIComponent(id)}`);
+  const r = await fetch(`${API}/jobs_one.php?id=${encodeURIComponent(id)}`);
   const j = await r.json().catch(() => null);
 
   if (!j || !j.ok) { setStatus('Не можу загрузити обʼєкт'); return; }
@@ -29,7 +31,7 @@ document.getElementById('editForm').addEventListener('submit', async (e) => {
 
   const fd = new FormData(e.target);
 
-  const r = await fetch('/api/jobs_update.php', { method: 'POST', body: fd });
+  const r = await fetch(`${API}/jobs_update.php`, { method: 'POST', body: fd });
   const j = await r.json().catch(() => null);
 
   if (!j || !j.ok) { setStatus('Помилка збереження'); return; }

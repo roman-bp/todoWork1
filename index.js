@@ -1,10 +1,21 @@
-fetch('/api/jobs_get.php')
+const API = (window.APP_CONFIG && window.APP_CONFIG.API_BASE) ? window.APP_CONFIG.API_BASE : '/api';
+
+// Назва апки з config.js
+const titleEl = document.getElementById('app-title');
+if (titleEl && window.APP_CONFIG && window.APP_CONFIG.APP_NAME) {
+  titleEl.textContent = window.APP_CONFIG.APP_NAME;
+}
+if (window.APP_CONFIG && window.APP_CONFIG.APP_NAME) {
+  document.title = window.APP_CONFIG.APP_NAME;
+}
+
+fetch(`${API}/jobs_get.php`)
   .then(response => response.json())
   .then(data => {
 
     const classes = {};
 
-    data.forEach(job => {
+    (Array.isArray(data) ? data : []).forEach(job => {
       const className = job.class || 'Без розділу';
 
       if (!classes[className]) {
@@ -31,5 +42,17 @@ fetch('/api/jobs_get.php')
   })
   .catch(error => {
     console.error('Помилка:', error);
-    document.getElementById('classes-container').innerHTML = 'Помилка підключення';
+    const c = document.getElementById('classes-container');
+    if (c) c.innerHTML = 'Помилка підключення';
   });
+
+  const search = document.getElementById('searchInput');
+if (search) {
+  search.addEventListener('input', () => {
+    const q = search.value.trim().toLowerCase();
+    document.querySelectorAll('.class-link').forEach(a => {
+      const t = (a.textContent || '').toLowerCase();
+      a.style.display = t.includes(q) ? '' : 'none';
+    });
+  });
+}

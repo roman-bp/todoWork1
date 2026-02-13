@@ -8,14 +8,17 @@ function out($arr, $code = 200) {
   exit;
 }
 
-$host = "127.0.0.1";
-$user = "rudycc";
-$pass = "GHJnjrjk24";
-$db   = "rudycc_1";
+$CFG = require __DIR__ . "/config.php";
 
-$conn = new mysqli($host, $user, $pass, $db);
+$conn = new mysqli(
+  $CFG["db"]["host"],
+  $CFG["db"]["user"],
+  $CFG["db"]["pass"],
+  $CFG["db"]["name"]
+);
+
 if ($conn->connect_error) out(["ok"=>false,"error"=>"DB connect failed"],500);
-$conn->set_charset("utf8mb4");
+$conn->set_charset($CFG["db"]["charset"]);
 
 $job_id = intval($_POST["job_id"] ?? 0);
 if ($job_id <= 0) out(["ok"=>false,"error"=>"bad job_id"],400);
@@ -25,28 +28,22 @@ if (!isset($_FILES["file"]) || !is_uploaded_file($_FILES["file"]["tmp_name"])) {
 }
 
 $storageDir = dirname(__DIR__) . "/storage";
-if (!is_dir($storageDir)) @mkdir($storageDir, 0755, true);
+if (!is_dir($storageDir)) mkdir($storageDir, 0755, true);
 
-$orig = $_FILES["file"]["name"] ?? "file";
-$ext  = pathinfo($orig, PATHINFO_EXTENSION);
-$ext  = $ext ? strtolower($ext) : "dat";
+$origName = $_FILES["file"]["name"];
+$ext = pathinfo($origName, PATHINFO_EXTENSION);
+$safeName = uniqid() . ($ext ? ".".$ext : "");
 
-$safe = "job_" . $job_id . "_" . time() . "_" . bin2hex(random_bytes(4)) . "." . $ext;
-$dest = $storageDir . "/" . $safe;
+$destPath = $storageDir . "/" . $safeName;
 
-if (!move_uploaded_file($_FILES["file"]["tmp_name"], $dest)) {
+if (!move_uploaded_file($_FILES["file"]["tmp_name"], $destPath)) {
   out(["ok"=>false,"error"=>"upload failed"],500);
 }
 
-$pathForBrowser = "storage/" . $safe;
+$publicPath = "/storage/" . $safeName;
 
-$st = $conn->prepare("INSERT INTO job_files (job_id, file_path) VALUES (?, ?)");
-if (!$st) out(["ok"=>false,"error"=>"prepare failed"],500);
+$stmt = $conn->prepare("INSERT INTO job_files (job_id, file_path) VALUES (?, ?)");
+$stmt->bind_param("is", $job_id, $publicPath);
+$stmt->execute();
 
-$st->bind_param("is", $job_id, $pathForBrowser);
-if (!$st->execute()) out(["ok"=>false,"error"=>"insert file failed"],500);
-
-$file_id = $st->insert_id;
-$st->close();
-
-out(["ok"=>true,"file_id"=>$file_id,"path"=>$pathForBrowser]);
+out(["ok"=>true, "path"=>$publicPath]);

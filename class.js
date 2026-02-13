@@ -1,3 +1,5 @@
+const API = (window.APP_CONFIG && window.APP_CONFIG.API_BASE) ? window.APP_CONFIG.API_BASE : '/api';
+
 function goBack() {
   window.location.href = 'index.html';
 }
@@ -24,7 +26,7 @@ function createCard(j) {
   return card;
 }
 
-fetch('/api/jobs_get.php')
+fetch(`${API}/jobs_get.php`)
   .then(r => r.json())
   .then(data => {
     const list = (Array.isArray(data) ? data : []).filter(j => (j.class || '') === className);
@@ -47,7 +49,10 @@ function showModal(j) {
     <p>Контакт: ${j.contact_name || ''}</p>
     <p>Телефон: ${j.phone ? `<a href="tel:${j.phone}">${j.phone}</a>` : ''}</p>
     <p>Нотатки:</p>
-    <div style="white-space:pre-wrap; background:#f5f5f5; padding:10px; border-radius:10px;">${j.notes || ''}</div>
+<div class="notes-box">
+  ${j.notes || ''}
+</div>
+
 
     <hr>
 
@@ -78,15 +83,11 @@ function showModal(j) {
   if (closeBtn) closeBtn.onclick = () => (modal.style.display = 'none');
   window.onclick = e => { if (e.target === modal) modal.style.display = 'none'; };
 
-  // Редагувати
   const editBtn = document.getElementById('edit-job');
-  if (editBtn) {
-    editBtn.onclick = () => {
-      window.location.href = `edit_job.html?id=${encodeURIComponent(j.id)}`;
-    };
-  }
+  if (editBtn) editBtn.onclick = () => {
+    window.location.href = `edit_job.html?id=${encodeURIComponent(j.id)}`;
+  };
 
-  // Додати файл
   const addBtn = document.getElementById('add-file');
   const input = document.getElementById('file-input');
   addBtn.onclick = () => input.click();
@@ -99,37 +100,32 @@ function showModal(j) {
     fd.append('job_id', j.id);
     fd.append('file', f);
 
-    const r = await fetch('/api/upload_job.php', { method: 'POST', body: fd });
+    const r = await fetch(`${API}/upload_job.php`, { method: 'POST', body: fd });
     const jj = await r.json().catch(() => null);
     if (!jj || !jj.ok) return alert('Помилка завантаження');
 
     location.reload();
   };
 
-  // Видалити обʼєкт
   const delJobBtn = document.getElementById('delete-job');
-  if (delJobBtn) {
-    delJobBtn.onclick = async () => {
-      if (!confirm('Видалити обʼєкт і всі його файли?')) return;
+  if (delJobBtn) delJobBtn.onclick = async () => {
+    if (!confirm('Видалити обʼєкт і всі його файли?')) return;
 
-      const fd = new URLSearchParams();
-      fd.set('id', j.id);
+    const fd = new URLSearchParams();
+    fd.set('id', j.id);
 
-      const r = await fetch('/api/jobs_delete.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: fd.toString()
-      });
+    const r = await fetch(`${API}/jobs_delete.php`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: fd.toString()
+    });
 
-      const jj = await r.json().catch(() => null);
-      if (!jj || !jj.ok) return alert('Не видалилось');
+    const jj = await r.json().catch(() => null);
+    if (!jj || !jj.ok) return alert('Не видалилось');
 
-      // після видалення: якщо розділ спорожнів — повертаємось на головну
-      window.location.href = 'index.html';
-    };
-  }
+    window.location.href = 'index.html';
+  };
 
-  // Видалити файл
   document.querySelectorAll('.del-file').forEach(btn => {
     btn.onclick = async () => {
       if (!confirm('Видалити файл?')) return;
@@ -137,7 +133,7 @@ function showModal(j) {
       const fd = new URLSearchParams();
       fd.set('file_id', btn.dataset.id);
 
-      const r = await fetch('/api/job_file_delete.php', {
+      const r = await fetch(`${API}/job_file_delete.php`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: fd.toString()
@@ -150,7 +146,6 @@ function showModal(j) {
     };
   });
 
-  // Перейменувати файл
   document.querySelectorAll('.ren-file').forEach(btn => {
     btn.onclick = async () => {
       const fileId = btn.dataset.id;
@@ -161,7 +156,7 @@ function showModal(j) {
       fd.set('file_id', fileId);
       fd.set('new_name', newName);
 
-      const r = await fetch('/api/job_file_rename.php', {
+      const r = await fetch(`${API}/job_file_rename.php`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: fd.toString()
